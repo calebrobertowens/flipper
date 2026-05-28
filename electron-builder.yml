@@ -1,0 +1,24 @@
+appId: com.flipper.app
+productName: Flipper
+directories:
+  buildResources: resources
+files:
+  - out/**/*
+  - "!**/.vscode/*"
+  - "!src/*"
+asarUnpack:
+  - resources/**
+  - "**/@img/sharp-win32-x64/**"
+  - "**/sharp/**"
+  - "**/ffmpeg-static/**"
+  - "**/*.node"
+win:
+  executableName: flipper
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  artifactName: "${name}-${version}-setup.${ext}"
+  shortcutName: "${productName}"
+  uninstallDisplayName: "${productName}"
+  createDesktopShortcut: always

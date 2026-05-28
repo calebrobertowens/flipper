@@ -1,0 +1,26 @@
+export const SHARP_FORMATS = new Set([
+  '.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.tiff', '.tif',
+  '.ico', '.heif', '.heic', '.avif', '.svg', '.tga'
+])
+
+export const ANIMATED_FORMATS = new Set(['.gif', '.webp', '.apng'])
+export const MULTIPAGE_FORMATS = new Set(['.tiff', '.tif'])
+
+export function isSupportedFormat(filePath: string): boolean {
+  const ext = filePath.slice(filePath.lastIndexOf('.')).toLowerCase()
+  return SHARP_FORMATS.has(ext)
+}
+
+export function isAnimated(filePath: string): boolean {
+  const ext = filePath.slice(filePath.lastIndexOf('.')).toLowerCase()
+  return ANIMATED_FORMATS.has(ext)
+}
+
+export function isMultiPage(filePath: string): boolean {
+  const ext = filePath.slice(filePath.lastIndexOf('.')).toLowerCase()
+  return MULTIPAGE_FORMATS.has(ext)
+}
+
+export function getExtension(filePath: string): string {
+  return filePath.slice(filePath.lastIndexOf('.')).toLowerCase()
+}
