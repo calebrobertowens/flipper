@@ -48,11 +48,13 @@ export class WebGLRenderer {
   private texW = 0
   private texH = 0
   private hasAlpha = false
+  private floatLinear = false
 
   constructor(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl2', { premultipliedAlpha: false, alpha: false })
     if (!gl) throw new Error('WebGL2 not supported')
     this.gl = gl
+    this.floatLinear = gl.getExtension('OES_texture_float_linear') !== null
 
     const vert = compileShader(gl, gl.VERTEX_SHADER, vertSrc)
     const frag = compileShader(gl, gl.FRAGMENT_SHADER, fragSrc)
@@ -122,13 +124,24 @@ export class WebGLRenderer {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, N, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, data)
   }
 
-  uploadImage(buffer: Uint8Array, width: number, height: number, hasAlpha: boolean): void {
+  uploadImage(buffer: Uint8Array, width: number, height: number, hasAlpha: boolean, bitDepth = 8): void {
     const gl = this.gl
     this.texW = width
     this.texH = height
     this.hasAlpha = hasAlpha
     gl.bindTexture(gl.TEXTURE_2D, this.imageTex)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, buffer)
+    if (bitDepth === 32) {
+      // RGBA32F requires OES_texture_float_linear for LINEAR filtering; fall back to NEAREST without it
+      const filter = this.floatLinear ? gl.LINEAR : gl.NEAREST
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter)
+      const floatData = new Float32Array(buffer.buffer, buffer.byteOffset, buffer.byteLength / 4)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, width, height, 0, gl.RGBA, gl.FLOAT, floatData)
+    } else {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, buffer)
+    }
   }
 
   /** Sample a pixel in IMAGE space (before zoom/pan/rotation transforms) */

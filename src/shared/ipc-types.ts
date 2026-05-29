@@ -7,7 +7,7 @@ export interface DecodedFrameResponse {
   buffer: Uint8Array      // raw RGBA8 pixels
   width: number
   height: number
-  bitDepth: 8 | 16
+  bitDepth: 8 | 16 | 32
   colorSpace: string
   frameCount: number      // total frames/pages (1 for stills)
   frameDelayMs: number    // 0 for stills

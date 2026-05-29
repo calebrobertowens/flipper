@@ -1,10 +1,16 @@
 import { ipcMain } from 'electron'
+import { promises as fs } from 'fs'
 import { IPC } from '../../shared/ipc-channels'
 import { decodeFrame, generateThumbnail } from '../services/decoder'
 import { getMetadata } from '../services/exif'
 import { scanForSequence } from '../services/sequence-scanner'
 
 export function registerImageHandlers(): void {
+  ipcMain.handle(IPC.READ_EXR_RAW, async (_, filePath: string) => {
+    const buf = await fs.readFile(filePath)
+    return new Uint8Array(buf)
+  })
+
   ipcMain.handle(IPC.DECODE_FRAME, async (_, filePath: string, frameIndex = 0) => {
     try {
       return await decodeFrame(filePath, frameIndex)

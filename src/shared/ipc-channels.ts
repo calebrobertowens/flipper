@@ -7,6 +7,7 @@ export const IPC = {
   ADD_RECENT: 'file:add-recent',
   // Image
   DECODE_FRAME: 'image:decode-frame',
+  READ_EXR_RAW: 'image:read-exr-raw',
   GENERATE_THUMBNAIL: 'image:generate-thumbnail',
   GET_METADATA: 'image:get-metadata',
   SCAN_SEQUENCE: 'image:scan-sequence',

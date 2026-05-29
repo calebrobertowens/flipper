@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react'
 import { useStore } from '../store'
 import { frameCache } from '../cache/FrameCache'
+import { decodeEXR } from '../services/exr-loader'
 
 function dirName(p: string): string {
   const norm = p.replace(/\\/g, '/')
@@ -21,7 +22,10 @@ export function useImageLoader() {
     if (!forceReload && frameCache.has(filePath, frameIndex)) {
       return frameCache.get(filePath, frameIndex)
     }
-    const result = await window.api.decodeFrame(filePath, frameIndex)
+    const ext = filePath.slice(filePath.lastIndexOf('.')).toLowerCase()
+    const result = ext === '.exr'
+      ? await decodeEXR(filePath)
+      : await window.api.decodeFrame(filePath, frameIndex)
     frameCache.set(filePath, frameIndex, result)
     return result
   }, [])

@@ -62,7 +62,7 @@ export function ViewerCanvas() {
     }
     const cached = frameCache.get(currentFilePath, frameIndex)
     if (cached) {
-      rendererRef.current.uploadImage(cached.buffer, cached.width, cached.height, cached.hasAlpha)
+      rendererRef.current.uploadImage(cached.buffer, cached.width, cached.height, cached.hasAlpha, cached.bitDepth)
       rendererRef.current.draw({
         channel: channelMode, exposure, gamma, falseColor, zoom, panX, panY, rotation, mirrorH, mirrorV
       })

@@ -32,6 +32,9 @@ const api = {
   decodeFrame: (filePath: string, frameIndex = 0): Promise<DecodedFrameResponse> =>
     ipcRenderer.invoke(IPC.DECODE_FRAME, filePath, frameIndex),
 
+  readEXRRaw: (filePath: string): Promise<Uint8Array> =>
+    ipcRenderer.invoke(IPC.READ_EXR_RAW, filePath),
+
   generateThumbnail: (filePath: string, size?: number): Promise<ThumbnailResponse> =>
     ipcRenderer.invoke(IPC.GENERATE_THUMBNAIL, filePath, size),
 

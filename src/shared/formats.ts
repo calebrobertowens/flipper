@@ -3,12 +3,18 @@ export const SHARP_FORMATS = new Set([
   '.ico', '.heif', '.heic', '.avif', '.svg', '.tga'
 ])
 
+export const EXR_FORMATS = new Set(['.exr'])
+
 export const ANIMATED_FORMATS = new Set(['.gif', '.webp', '.apng'])
 export const MULTIPAGE_FORMATS = new Set(['.tiff', '.tif'])
 
 export function isSupportedFormat(filePath: string): boolean {
   const ext = filePath.slice(filePath.lastIndexOf('.')).toLowerCase()
-  return SHARP_FORMATS.has(ext)
+  return SHARP_FORMATS.has(ext) || EXR_FORMATS.has(ext)
+}
+
+export function isEXR(filePath: string): boolean {
+  return EXR_FORMATS.has(filePath.slice(filePath.lastIndexOf('.')).toLowerCase())
 }
 
 export function isAnimated(filePath: string): boolean {
