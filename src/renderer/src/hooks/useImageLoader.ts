@@ -15,7 +15,7 @@ export function useImageLoader() {
   const {
     setCurrentFile, setFrameIndex, setLoading, setLoadError,
     setDirectory, setFileList, setSequence, setMetadata,
-    setSelectedIndex, setRecentFiles, sequenceInfo, frameCount,
+    setSelectedIndex, setRecentFiles, setFPS, sequenceInfo, frameCount,
   } = useStore()
 
   const loadFrame = useCallback(async (filePath: string, frameIndex: number, forceReload = false) => {
@@ -46,6 +46,7 @@ export function useImageLoader() {
         frame.bitDepth,
         frame.hasAlpha
       )
+      if (frame.fps !== undefined) setFPS(frame.fps)
       setFrameIndex(0)
 
       // Add to recent

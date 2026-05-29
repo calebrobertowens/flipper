@@ -1,12 +1,15 @@
 import sharp from 'sharp'
 import path from 'path'
 import type { DecodedFrameResponse } from '../../shared/ipc-types'
+import { isVideo } from '../../shared/formats'
+import { decodeVideoFrame, generateVideoThumbnail } from './video-decoder'
 
 // Sharp auto-detects animated for GIF/WebP when pages option is used
 export async function decodeFrame(
   filePath: string,
   frameIndex: number
 ): Promise<DecodedFrameResponse> {
+  if (isVideo(filePath)) return decodeVideoFrame(filePath, frameIndex)
   const ext = path.extname(filePath).toLowerCase()
 
   // For animated/multi-page formats, select the specific page/frame
@@ -44,6 +47,7 @@ export async function generateThumbnail(
   filePath: string,
   size = 160
 ): Promise<{ dataUrl: string; width: number; height: number }> {
+  if (isVideo(filePath)) return generateVideoThumbnail(filePath, size)
   // Use .resize() — universally available across all Sharp versions
   const { data, info } = await sharp(filePath, { failOn: 'none' })
     .resize(size, size, { fit: 'inside', withoutEnlargement: true })

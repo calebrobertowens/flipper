@@ -51,6 +51,8 @@ All display transforms (zoom, pan, rotation, mirror) are done in the vertex shad
 
 One flat Zustand store with Immer (`src/renderer/src/store/index.ts`), logically split into slices: Viewer, Playback, Channel, UI, Library, Export. All slices and actions live in a single `create()` call — no separate slice files.
 
+Two actions update the current image: `setCurrentFile` resets zoom, pan, and rotation to defaults (used when opening a new file), while `updateCurrentFrame` preserves those values (used during sequence playback frame advancement). Use `updateCurrentFrame` whenever the viewport state should survive the frame change.
+
 ### Adding a new image format
 
 1. Add the extension to `src/shared/formats.ts` (either `SHARP_FORMATS` if Sharp handles it, or a new set like `EXR_FORMATS`)

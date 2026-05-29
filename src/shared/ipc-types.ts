@@ -13,6 +13,7 @@ export interface DecodedFrameResponse {
   frameDelayMs: number    // 0 for stills
   hasAlpha: boolean
   format: string
+  fps?: number            // native frame rate — video only
 }
 
 export interface ThumbnailRequest {
