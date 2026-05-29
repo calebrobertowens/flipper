@@ -4,7 +4,7 @@ A professional desktop image viewer built with Electron, React, and WebGL.
 
 ## Features
 
-- **Format support** — JPEG, PNG, WebP (animated), GIF (animated), BMP, TIFF (multi-page), TGA, ICO, HEIF/HEIC, AVIF, SVG, OpenEXR (float32 HDR)
+- **Format support** — JPEG, PNG, WebP (animated), GIF (animated), BMP, TIFF (multi-page), TGA, ICO, HEIF/HEIC, AVIF, SVG, OpenEXR (float32 HDR), QuickTime .mov (ProRes)
 - **WebGL2 renderer** — zoom, pan, rotate 90°, mirror H/V, fit-to-window
 - **Channel analysis** — RGB, R, G, B, A, RGBA+checkerboard, Luminance, Hue, Saturation, Value
 - **Display controls** — Exposure (±10 stops), Gamma (0.1–4.0), False-color heatmap LUT
