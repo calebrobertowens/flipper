@@ -1,11 +1,20 @@
 #version 300 es
 precision highp float;
+precision highp sampler3D;
 
 uniform sampler2D u_image;
 uniform sampler2D u_lut;      // 1×256 heatmap LUT texture
+uniform sampler3D u_lut3d;    // N×N×N colour-grading LUT
+uniform bool  u_lut3dEnabled;
+uniform float u_lut3dSize;    // edge length N of the cube
+uniform float u_lut3dMix;     // 0..1 blend toward the LUT result
 uniform int  u_channel;       // 0=RGB 1=R 2=G 3=B 4=A 5=RGBA_check 6=Lum 7=Hue 8=Sat 9=Val
 uniform float u_exposure;     // stops, applied as pow(2, exposure)
 uniform float u_gamma;        // gamma correction
+uniform float u_contrast;     // 1.0 = neutral
+uniform float u_saturation;   // 1.0 = neutral
+uniform float u_temperature;  // -1..1, warm (+) / cool (-)
+uniform float u_tint;         // -1..1, green (+) / magenta (-)
 uniform bool u_falseColor;
 uniform bool u_hasAlpha;
 
@@ -52,8 +61,27 @@ void main() {
   vec3 rgb = s.rgb * expMul;
   float alpha = s.a;
 
+  // ── Primary colour correction (applied in the decoded value space) ──
+  // White balance: temperature warms (+R, -B); tint shifts green↔magenta (+G)
+  rgb.r *= 1.0 + u_temperature;
+  rgb.b *= 1.0 - u_temperature;
+  rgb.g *= 1.0 + u_tint;
+  // Contrast around a 0.5 pivot
+  rgb = (rgb - 0.5) * u_contrast + 0.5;
+  // Saturation around luminance
+  float ccLum = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
+  rgb = mix(vec3(ccLum), rgb, u_saturation);
+
   // Gamma
   rgb = pow(clamp(rgb, 0.0, 1.0), vec3(1.0 / max(u_gamma, 0.01)));
+
+  // 3D LUT: sample with a half-texel inset so endpoints land on texel centres.
+  if (u_lut3dEnabled) {
+    vec3 c = clamp(rgb, 0.0, 1.0);
+    vec3 uvw = (c * (u_lut3dSize - 1.0) + 0.5) / u_lut3dSize;
+    vec3 graded = texture(u_lut3d, uvw).rgb;
+    rgb = mix(rgb, graded, u_lut3dMix);
+  }
 
   float lum = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
   vec3 hsv = rgb2hsv(rgb);

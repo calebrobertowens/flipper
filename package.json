@@ -1,6 +1,6 @@
 {
   "name": "flipper",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Flipper — professional image viewer with sequence playback and channel analysis",
   "main": "./out/main/index.js",
   "scripts": {
@@ -38,6 +38,7 @@
     "electron": "^31.7.7",
     "electron-builder": "^24.13.0",
     "electron-vite": "^2.3.0",
+    "playwright-core": "^1.60.0",
     "typescript": "^5.5.0",
     "vite": "^5.4.0"
   }

@@ -38,6 +38,14 @@ export interface ChannelState {
   channelMode: ChannelMode
   exposure: number
   gamma: number
+  contrast: number
+  saturation: number
+  temperature: number
+  tint: number
+  lutName: string | null   // loaded 3D LUT's display name, null = none
+  lut3dEnabled: boolean
+  lut3dMix: number         // 0..1 blend toward the LUT result
+  lutVersion: number       // bumped on load/clear → triggers GPU (re)upload
   falseColor: boolean
 }
 
@@ -101,6 +109,15 @@ type Store = ViewerState & PlaybackState & ChannelState & UIState & LibraryState
   setChannel: (c: ChannelMode) => void
   setExposure: (e: number) => void
   setGamma: (g: number) => void
+  setContrast: (c: number) => void
+  setSaturation: (s: number) => void
+  setTemperature: (t: number) => void
+  setTint: (t: number) => void
+  resetColorCorrection: () => void
+  setLUT: (name: string) => void
+  clearLUT: () => void
+  toggleLUTEnabled: () => void
+  setLUTMix: (m: number) => void
   toggleFalseColor: () => void
   // UI actions
   setTheme: (t: UIState['theme']) => void
@@ -161,6 +178,14 @@ export const useStore = create<Store>()(
     channelMode: 'rgb',
     exposure: 0,
     gamma: 1,
+    contrast: 1,
+    saturation: 1,
+    temperature: 0,
+    tint: 0,
+    lutName: null,
+    lut3dEnabled: false,
+    lut3dMix: 1,
+    lutVersion: 0,
     falseColor: false,
 
     // ── UI defaults ──
@@ -245,6 +270,20 @@ export const useStore = create<Store>()(
     setChannel: (c) => set(s => { s.channelMode = c }),
     setExposure: (e) => set(s => { s.exposure = Math.max(-10, Math.min(10, e)) }),
     setGamma: (g) => set(s => { s.gamma = Math.max(0.1, Math.min(4, g)) }),
+    setContrast: (c) => set(s => { s.contrast = Math.max(0, Math.min(2, c)) }),
+    setSaturation: (v) => set(s => { s.saturation = Math.max(0, Math.min(2, v)) }),
+    setTemperature: (t) => set(s => { s.temperature = Math.max(-1, Math.min(1, t)) }),
+    setTint: (t) => set(s => { s.tint = Math.max(-1, Math.min(1, t)) }),
+    resetColorCorrection: () => set(s => {
+      s.contrast = 1
+      s.saturation = 1
+      s.temperature = 0
+      s.tint = 0
+    }),
+    setLUT: (name) => set(s => { s.lutName = name; s.lut3dEnabled = true; s.lutVersion++ }),
+    clearLUT: () => set(s => { s.lutName = null; s.lut3dEnabled = false; s.lutVersion++ }),
+    toggleLUTEnabled: () => set(s => { if (s.lutName) s.lut3dEnabled = !s.lut3dEnabled }),
+    setLUTMix: (m) => set(s => { s.lut3dMix = Math.max(0, Math.min(1, m)) }),
     toggleFalseColor: () => set(s => { s.falseColor = !s.falseColor }),
 
     // ── UI actions ──

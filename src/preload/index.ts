@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { IPC } from '../shared/ipc-channels'
 import type {
   DecodedFrameResponse,
+  LUTData,
   ThumbnailResponse,
   MetadataResponse,
   FileEntry,
@@ -18,6 +19,12 @@ const api = {
 
   openFolderDialog: (): Promise<string | null> =>
     ipcRenderer.invoke(IPC.OPEN_FOLDER_DIALOG),
+
+  openLUTDialog: (): Promise<string | null> =>
+    ipcRenderer.invoke(IPC.OPEN_LUT_DIALOG),
+
+  loadLUT: (filePath: string): Promise<LUTData> =>
+    ipcRenderer.invoke(IPC.LOAD_LUT, filePath),
 
   listDirectory: (dirPath: string): Promise<FileEntry[]> =>
     ipcRenderer.invoke(IPC.LIST_DIRECTORY, dirPath),

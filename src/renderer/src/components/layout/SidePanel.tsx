@@ -2,6 +2,8 @@ import React from 'react'
 import { useStore } from '../../store'
 import { ChannelSelector } from '../controls/ChannelSelector'
 import { ExposureGamma } from '../controls/ExposureGamma'
+import { ColorCorrection } from '../controls/ColorCorrection'
+import { LUTControl } from '../controls/LUTControl'
 import { MetadataPanel } from '../panels/MetadataPanel'
 import { FileInfoPanel } from '../panels/FileInfoPanel'
 
@@ -31,6 +33,10 @@ export function SidePanel() {
             <ChannelSelector />
             <div style={{ height: 16 }} />
             <ExposureGamma />
+            <div style={{ height: 16 }} />
+            <ColorCorrection />
+            <div style={{ height: 16 }} />
+            <LUTControl />
           </>
         )}
         {sidePanelTab === 'metadata' && <MetadataPanel />}
