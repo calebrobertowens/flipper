@@ -1,5 +1,4 @@
 import { app, BrowserWindow } from 'electron'
-import { join } from 'path'
 import { createMainWindow } from './window'
 import { registerAllHandlers } from './ipc/index'
 import { buildMenu } from './menu'

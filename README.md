@@ -44,6 +44,7 @@ npm run dist
 ## Roadmap
 
 - ~~OpenEXR support (float32 HDR via three.js EXR parser + RGBA32F WebGL texture)~~ ✓
+- ~~ProRes .mov playback (FFmpeg frame extraction)~~ ✓
 - macOS / Linux builds
 - Code signing
 

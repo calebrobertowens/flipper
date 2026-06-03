@@ -12,6 +12,9 @@ build/
 # Vite cache
 .vite/
 
+# TypeScript incremental build cache (written by the post-edit tsc hook)
+*.tsbuildinfo
+
 # Logs
 *.log
 npm-debug.log*

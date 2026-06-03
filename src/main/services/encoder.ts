@@ -5,7 +5,6 @@
 
 import { app } from 'electron'
 import { spawn, ChildProcess } from 'child_process'
-import * as path from 'path'
 import ffmpegStatic from 'ffmpeg-static'
 import { decodeFrame } from './decoder'
 import type { ExportVideoRequest, ExportProgress } from '../../shared/ipc-types'

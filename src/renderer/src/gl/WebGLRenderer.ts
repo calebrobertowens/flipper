@@ -145,7 +145,7 @@ export class WebGLRenderer {
   }
 
   /** Sample a pixel in IMAGE space (before zoom/pan/rotation transforms) */
-  samplePixel(imageX: number, imageY: number): { r: number; g: number; b: number; a: number } | null {
+  samplePixel(_imageX: number, _imageY: number): { r: number; g: number; b: number; a: number } | null {
     const gl = this.gl
     if (!this.texW || !this.texH) return null
     // Create a 1×1 framebuffer and render the image to it at the given UV
@@ -155,9 +155,6 @@ export class WebGLRenderer {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb)
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, readTex, 0)
-    // Render at this pixel with no transforms, exposure=0, gamma=1, channel=RGB
-    const u = imageX / this.texW
-    const v = imageY / this.texH
     // We do a direct texture fetch via a tiny viewport — simpler than a full draw
     // Use the existing image texture and read back one pixel
     // For simplicity, just read from a temp 1x1 canvas

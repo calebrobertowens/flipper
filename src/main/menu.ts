@@ -1,4 +1,4 @@
-import { BrowserWindow, Menu, MenuItemConstructorOptions, dialog } from 'electron'
+import { BrowserWindow, Menu, MenuItemConstructorOptions } from 'electron'
 
 export function buildMenu(win: BrowserWindow): void {
   const template: MenuItemConstructorOptions[] = [
@@ -61,6 +61,16 @@ export function buildMenu(win: BrowserWindow): void {
         {
           label: 'Toggle Dark/Light Theme',
           click: () => win.webContents.send('menu:toggle-theme')
+        },
+        {
+          label: 'Frame Counter',
+          accelerator: 'F',
+          click: () => win.webContents.send('menu:toggle-frame-counter')
+        },
+        {
+          label: 'Thumbnail Strip',
+          accelerator: 'T',
+          click: () => win.webContents.send('menu:toggle-thumbnails')
         },
         { type: 'separator' },
         { role: 'reload' },

@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev        # start dev server + Electron (hot reload)
 npm run build      # production build (all three bundles)
 npm run dist       # build + package Windows installer
-npx tsc --noEmit   # type-check without emitting
+npx tsc --build --noEmit  # type-check without emitting (root tsconfig is solution-style; plain `tsc --noEmit` checks nothing)
 ```
 
 There is no test suite.
@@ -34,10 +34,11 @@ Every feature that crosses the process boundary follows the same four-file chain
 
 ### Frame decode flow
 
-`useImageLoader.loadFrame` is the single entry point for all decoding:
+`useImageLoader.loadFrame` is the single entry point for all decoding. It only branches on EXR in the renderer; everything else goes through `window.api.decodeFrame`, and the main process decides what to do:
 
 - **Standard formats** (`.jpg`, `.png`, `.tiff`, etc.) → `window.api.decodeFrame` → main process `decoder.ts` (Sharp) → returns `DecodedFrameResponse { buffer: Uint8Array, width, height, bitDepth: 8|16, ... }`
 - **EXR** (`.exr`) → `src/renderer/src/services/exr-loader.ts` (three.js EXRLoader in renderer process) → main process only reads raw bytes via `READ_EXR_RAW`; parsing + Float32Array construction stays in the renderer → returns `DecodedFrameResponse { buffer: Uint8Array (Float32 bytes), bitDepth: 32 }`
+- **Video** (`.mov`, ProRes) → `window.api.decodeFrame` → `decoder.ts` re-routes via `isVideo()` to `video-decoder.ts`, which shells out to the `ffmpeg-static` binary: `probeVideo` reads dimensions/fps/frameCount from `ffmpeg -i` stderr (cached per path), then each frame is extracted with `-ss <ts> -frames:v 1 -f rawvideo -pix_fmt rgba` → returns `DecodedFrameResponse { bitDepth: 8, fps, ... }`. The frame is seeked by timestamp (`frameIndex / fps`), so any frame is decodable on demand.
 
 Decoded frames are stored in `FrameCache` (LRU, 512 MB cap). `ViewerCanvas` reads from cache and calls `WebGLRenderer.uploadImage(..., bitDepth)`.
 
@@ -55,10 +56,11 @@ Two actions update the current image: `setCurrentFile` resets zoom, pan, and rot
 
 ### Adding a new image format
 
-1. Add the extension to `src/shared/formats.ts` (either `SHARP_FORMATS` if Sharp handles it, or a new set like `EXR_FORMATS`)
+1. Add the extension to `src/shared/formats.ts` (either `SHARP_FORMATS` if Sharp handles it, or a new set like `EXR_FORMATS` / `VIDEO_FORMATS`)
 2. Update `isSupportedFormat()` to include the new set
-3. Route decoding in `useImageLoader.loadFrame` based on extension
-4. If decoding in main process: extend `decoder.ts`; if in renderer: add a service under `src/renderer/src/services/`
+3. Route decoding in one of two places, depending on which process decodes:
+   - **Main-process decode** → add the routing check inside `decoder.ts` (e.g. how `isVideo()` defers to `video-decoder.ts`). `loadFrame` needs no change — it already calls `window.api.decodeFrame` for everything non-EXR.
+   - **Renderer-process decode** → branch in `useImageLoader.loadFrame` by extension (e.g. how `.exr` calls `decodeEXR`) and add a service under `src/renderer/src/services/`
 
 ### Build notes
 

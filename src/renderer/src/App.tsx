@@ -14,7 +14,7 @@ import { useImageLoader } from './hooks/useImageLoader'
 import { frameCache } from './cache/FrameCache'
 
 export function App() {
-  const { theme, chromeHidden, fullscreen, setFullscreen, toggleTheme, frameCount, sequenceInfo, openExportDialog } = useStore()
+  const { theme, chromeHidden, setFullscreen, toggleTheme, frameCount, sequenceInfo, openExportDialog } = useStore()
   const rootRef = useRef<HTMLDivElement>(null)
   const { openFile } = useImageLoader()
   const { isDragOver } = useDropTarget(rootRef as React.RefObject<HTMLElement>)
@@ -58,6 +58,8 @@ export function App() {
       window.api.onMenuEvent('menu:zoom-fit', () => useStore.getState().resetView()),
       window.api.onMenuEvent('menu:zoom-actual', () => useStore.getState().setZoom(1)),
       window.api.onMenuEvent('menu:toggle-theme', toggleTheme),
+      window.api.onMenuEvent('menu:toggle-frame-counter', () => useStore.getState().toggleFrameCounter()),
+      window.api.onMenuEvent('menu:toggle-thumbnails', () => useStore.getState().toggleThumbnailStrip()),
       window.api.onMenuEvent('menu:play-pause', () => useStore.getState().togglePlay()),
       window.api.onMenuEvent('menu:prev-frame', () => useStore.getState().prevFrame()),
       window.api.onMenuEvent('menu:next-frame', () => useStore.getState().nextFrame()),

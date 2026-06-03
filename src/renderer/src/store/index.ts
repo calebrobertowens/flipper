@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import type { SequenceInfo, FileEntry, MetadataResponse, ExportProgress } from '@shared/ipc-types'
 import type { ChannelMode } from '../gl/WebGLRenderer'
+import { frameCache } from '../cache/FrameCache'
 
 // ─── Viewer slice ─────────────────────────────────────────
 export interface ViewerState {
@@ -46,6 +47,7 @@ export interface UIState {
   sidePanelOpen: boolean
   sidePanelTab: 'channels' | 'metadata' | 'fileinfo'
   thumbnailStripVisible: boolean
+  frameCounterVisible: boolean
   fullscreen: boolean
   chromeHidden: boolean
   colorPickerActive: boolean
@@ -106,6 +108,7 @@ type Store = ViewerState & PlaybackState & ChannelState & UIState & LibraryState
   setSidePanelTab: (t: UIState['sidePanelTab']) => void
   toggleSidePanel: () => void
   toggleThumbnailStrip: () => void
+  toggleFrameCounter: () => void
   setFullscreen: (f: boolean) => void
   toggleChromeHidden: () => void
   setColorPicker: (active: boolean, pos?: { x: number; y: number }, val?: { r: number; g: number; b: number; a: number }) => void
@@ -128,7 +131,7 @@ type Store = ViewerState & PlaybackState & ChannelState & UIState & LibraryState
 }
 
 export const useStore = create<Store>()(
-  immer((set, get) => ({
+  immer((set) => ({
     // ── Viewer defaults ──
     currentFilePath: null,
     frameIndex: 0,
@@ -165,6 +168,7 @@ export const useStore = create<Store>()(
     sidePanelOpen: true,
     sidePanelTab: 'channels',
     thumbnailStripVisible: true,
+    frameCounterVisible: false,
     fullscreen: false,
     chromeHidden: false,
     colorPickerActive: false,
@@ -249,6 +253,7 @@ export const useStore = create<Store>()(
     setSidePanelTab: (t) => set(s => { s.sidePanelTab = t }),
     toggleSidePanel: () => set(s => { s.sidePanelOpen = !s.sidePanelOpen }),
     toggleThumbnailStrip: () => set(s => { s.thumbnailStripVisible = !s.thumbnailStripVisible }),
+    toggleFrameCounter: () => set(s => { s.frameCounterVisible = !s.frameCounterVisible }),
     setFullscreen: (f) => set(s => { s.fullscreen = f }),
     toggleChromeHidden: () => set(s => { s.chromeHidden = !s.chromeHidden }),
     setColorPicker: (active, pos, val) => set(s => {
@@ -287,30 +292,33 @@ export const useStore = create<Store>()(
       // zoom / panX / panY / rotation / mirror intentionally NOT reset
     }),
 
-    resetSession: () => set(s => {
-      // Viewer
-      s.currentFilePath = null
-      s.frameIndex = 0
-      s.frameCount = 1
-      s.imageWidth = 0
-      s.imageHeight = 0
-      s.format = ''
-      s.colorSpace = ''
-      s.bitDepth = 8
-      s.hasAlpha = false
-      s.zoom = 0
-      s.panX = 0
-      s.panY = 0
-      s.isLoading = false
-      s.loadError = null
-      // Playback
-      s.isPlaying = false
-      // Library
-      s.directoryPath = null
-      s.fileList = []
-      s.sequenceInfo = null
-      s.selectedIndex = -1
-      s.metadata = null
-    }),
+    resetSession: () => {
+      frameCache.clear()
+      set(s => {
+        // Viewer
+        s.currentFilePath = null
+        s.frameIndex = 0
+        s.frameCount = 1
+        s.imageWidth = 0
+        s.imageHeight = 0
+        s.format = ''
+        s.colorSpace = ''
+        s.bitDepth = 8
+        s.hasAlpha = false
+        s.zoom = 0
+        s.panX = 0
+        s.panY = 0
+        s.isLoading = false
+        s.loadError = null
+        // Playback
+        s.isPlaying = false
+        // Library
+        s.directoryPath = null
+        s.fileList = []
+        s.sequenceInfo = null
+        s.selectedIndex = -1
+        s.metadata = null
+      })
+    },
   }))
 )

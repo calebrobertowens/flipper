@@ -3,6 +3,7 @@ import { useStore } from '../../store'
 import { WebGLRenderer } from '../../gl/WebGLRenderer'
 import { frameCache } from '../../cache/FrameCache'
 import { ColorPickerTooltip } from './ColorPickerTooltip'
+import { FrameCounterOverlay } from './FrameCounterOverlay'
 
 export function ViewerCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -134,6 +135,8 @@ export function ViewerCanvas() {
       onWheel={onWheel}
     >
       <canvas ref={canvasRef} />
+
+      <FrameCounterOverlay />
 
       {showEmpty && (
         <div className="empty-state">
