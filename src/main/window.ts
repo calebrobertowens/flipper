@@ -12,6 +12,10 @@ export function createMainWindow(): BrowserWindow {
     frame: true,
     titleBarStyle: 'default',
     show: false,
+    // Packaged builds get the window/taskbar icon from the embedded exe icon;
+    // set it explicitly in dev so `npm run dev` matches instead of showing the
+    // default Electron icon.
+    ...(is.dev ? { icon: join(__dirname, '../../resources/icon.ico') } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,
