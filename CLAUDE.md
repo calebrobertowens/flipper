@@ -62,11 +62,20 @@ Playback addresses frames through `coordsFor`, which maps a logical index to `(f
 
 `WebGLRenderer` (`src/renderer/src/gl/WebGLRenderer.ts`) manages a single fullscreen quad with one texture slot. `uploadImage` selects between `gl.RGBA` + `UNSIGNED_BYTE` (8-bit) and `gl.RGBA32F` + `FLOAT` (EXR) based on `bitDepth`. Float textures need `OES_texture_float_linear` for LINEAR filtering — the renderer probes for this on init and falls back to `NEAREST` without it.
 
-All display transforms (zoom, pan, rotation, mirror) are done in the vertex shader. Exposure/gamma/channel selection/false-color are done in the fragment shader via uniforms set in `WebGLRenderer.draw(RenderState)`. The shader never needs changing to support new pixel formats — float data is handled entirely by the upload path.
+All display transforms (zoom, pan, rotation, mirror) are done in the vertex shader. Exposure/gamma/channel selection/false-color, the primary color grade (exposure/gamma/saturation), and the 3D LUT are all done in the fragment shader via uniforms set in `WebGLRenderer.draw(RenderState)`. The shader never needs changing to support new pixel formats — float data is handled entirely by the upload path.
+
+### Color grading & 3D LUT
+
+Two display-only color stages live entirely in the fragment shader, applied after exposure/gamma and before false-color/channel isolation:
+
+- **Primary grade** — exposure/gamma/saturation scalars carried on `RenderState`, clamped in the store actions (`setGamma`, `setSaturation`, etc.). `resetColorCorrection` returns them to identity. No textures involved.
+- **3D LUT** (`.cube`) — loaded via the `LOAD_LUT` IPC channel: the main process `lut-parser.ts` reads the `.cube` file and returns `LUTData { size, data: Float32Array, title }` with red varying fastest, ready for a `TEXTURE_3D` upload (only 3D LUTs; `[0,1]` domain assumed). The renderer samples it as a `sampler3D`, blended by `lut3dMix`.
+
+The multi-MB LUT `Float32Array` is **not** kept in the Zustand store — Immer should not deep-track it. Instead it lives in the module-level singleton `src/renderer/src/gl/lutData.ts` (`setLoadedLUT`/`getLoadedLUT`), and the store holds only lightweight metadata (`lutName`, `lut3dEnabled`, `lut3dMix`) plus a `lutVersion` counter. `setLUT`/`clearLUT` bump `lutVersion`; `ViewerCanvas` watches it and (re)uploads the buffer to the GPU via `uploadLUT3D`/`clearLUT3D` only when it changes. Follow this pattern for any other large GPU-bound asset: store the bytes outside Immer, drive uploads with a version counter.
 
 ### State
 
-One flat Zustand store with Immer (`src/renderer/src/store/index.ts`), logically split into slices: Viewer, Playback, Channel, UI, Library, Export. All slices and actions live in a single `create()` call — no separate slice files.
+One flat Zustand store with Immer (`src/renderer/src/store/index.ts`), logically split into slices: Viewer, Playback, Channel, Color correction, UI, Library, Export. All slices and actions live in a single `create()` call — no separate slice files.
 
 Two actions update the current image: `setCurrentFile` resets zoom, pan, and rotation to defaults (used when opening a new file), while `updateCurrentFrame` preserves those values (used during sequence playback frame advancement). Use `updateCurrentFrame` whenever the viewport state should survive the frame change. See *Two frame-coordinate models* above for how `selectedIndex`/`frameIndex` distinguish sequence vs. in-file playback.
 

@@ -1,6 +1,6 @@
 {
   "name": "flipper",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Flipper — professional image viewer with sequence playback and channel analysis",
   "main": "./out/main/index.js",
   "scripts": {

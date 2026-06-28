@@ -54,6 +54,9 @@ export async function exportVideo(
       '-video_size', `${width}x${height}`,
       '-framerate', String(fps),
       '-i', 'pipe:0',                    // raw frames from stdin
+      // yuv420p requires even dimensions; pad odd sources up by 1px (black) so
+      // libx264 can open the encoder. No-op when width/height are already even.
+      '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2',
       '-c:v', 'libx264',
       '-crf', String(crf),
       '-preset', preset,
