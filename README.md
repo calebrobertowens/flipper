@@ -44,8 +44,10 @@ npm run dist
 ## Roadmap
 
 - ~~OpenEXR support (float32 HDR via three.js EXR parser + RGBA32F WebGL texture)~~ ✓
-- macOS / Linux builds
-- Code signing
+- ~~ProRes .mov playback (FFmpeg frame extraction)~~ ✓
+- ~~macOS build with code signing + notarization (electron-builder + GitHub Actions)~~ ✓
+- Linux builds
+- Windows code signing
 
 ## License
 

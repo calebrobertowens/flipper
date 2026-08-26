@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import type { SequenceInfo, FileEntry, MetadataResponse, ExportProgress } from '@shared/ipc-types'
 import type { ChannelMode } from '../gl/WebGLRenderer'
+import { frameCache } from '../cache/FrameCache'
 
 // ─── Viewer slice ─────────────────────────────────────────
 export interface ViewerState {
@@ -37,6 +38,14 @@ export interface ChannelState {
   channelMode: ChannelMode
   exposure: number
   gamma: number
+  contrast: number
+  saturation: number
+  temperature: number
+  tint: number
+  lutName: string | null   // loaded 3D LUT's display name, null = none
+  lut3dEnabled: boolean
+  lut3dMix: number         // 0..1 blend toward the LUT result
+  lutVersion: number       // bumped on load/clear → triggers GPU (re)upload
   falseColor: boolean
 }
 
@@ -46,6 +55,7 @@ export interface UIState {
   sidePanelOpen: boolean
   sidePanelTab: 'channels' | 'metadata' | 'fileinfo'
   thumbnailStripVisible: boolean
+  frameCounterVisible: boolean
   fullscreen: boolean
   chromeHidden: boolean
   colorPickerActive: boolean
@@ -99,6 +109,15 @@ type Store = ViewerState & PlaybackState & ChannelState & UIState & LibraryState
   setChannel: (c: ChannelMode) => void
   setExposure: (e: number) => void
   setGamma: (g: number) => void
+  setContrast: (c: number) => void
+  setSaturation: (s: number) => void
+  setTemperature: (t: number) => void
+  setTint: (t: number) => void
+  resetColorCorrection: () => void
+  setLUT: (name: string) => void
+  clearLUT: () => void
+  toggleLUTEnabled: () => void
+  setLUTMix: (m: number) => void
   toggleFalseColor: () => void
   // UI actions
   setTheme: (t: UIState['theme']) => void
@@ -106,6 +125,7 @@ type Store = ViewerState & PlaybackState & ChannelState & UIState & LibraryState
   setSidePanelTab: (t: UIState['sidePanelTab']) => void
   toggleSidePanel: () => void
   toggleThumbnailStrip: () => void
+  toggleFrameCounter: () => void
   setFullscreen: (f: boolean) => void
   toggleChromeHidden: () => void
   setColorPicker: (active: boolean, pos?: { x: number; y: number }, val?: { r: number; g: number; b: number; a: number }) => void
@@ -128,7 +148,7 @@ type Store = ViewerState & PlaybackState & ChannelState & UIState & LibraryState
 }
 
 export const useStore = create<Store>()(
-  immer((set, get) => ({
+  immer((set) => ({
     // ── Viewer defaults ──
     currentFilePath: null,
     frameIndex: 0,
@@ -158,6 +178,14 @@ export const useStore = create<Store>()(
     channelMode: 'rgb',
     exposure: 0,
     gamma: 1,
+    contrast: 1,
+    saturation: 1,
+    temperature: 0,
+    tint: 0,
+    lutName: null,
+    lut3dEnabled: false,
+    lut3dMix: 1,
+    lutVersion: 0,
     falseColor: false,
 
     // ── UI defaults ──
@@ -165,6 +193,7 @@ export const useStore = create<Store>()(
     sidePanelOpen: true,
     sidePanelTab: 'channels',
     thumbnailStripVisible: true,
+    frameCounterVisible: false,
     fullscreen: false,
     chromeHidden: false,
     colorPickerActive: false,
@@ -241,6 +270,20 @@ export const useStore = create<Store>()(
     setChannel: (c) => set(s => { s.channelMode = c }),
     setExposure: (e) => set(s => { s.exposure = Math.max(-10, Math.min(10, e)) }),
     setGamma: (g) => set(s => { s.gamma = Math.max(0.1, Math.min(4, g)) }),
+    setContrast: (c) => set(s => { s.contrast = Math.max(0, Math.min(2, c)) }),
+    setSaturation: (v) => set(s => { s.saturation = Math.max(0, Math.min(2, v)) }),
+    setTemperature: (t) => set(s => { s.temperature = Math.max(-1, Math.min(1, t)) }),
+    setTint: (t) => set(s => { s.tint = Math.max(-1, Math.min(1, t)) }),
+    resetColorCorrection: () => set(s => {
+      s.contrast = 1
+      s.saturation = 1
+      s.temperature = 0
+      s.tint = 0
+    }),
+    setLUT: (name) => set(s => { s.lutName = name; s.lut3dEnabled = true; s.lutVersion++ }),
+    clearLUT: () => set(s => { s.lutName = null; s.lut3dEnabled = false; s.lutVersion++ }),
+    toggleLUTEnabled: () => set(s => { if (s.lutName) s.lut3dEnabled = !s.lut3dEnabled }),
+    setLUTMix: (m) => set(s => { s.lut3dMix = Math.max(0, Math.min(1, m)) }),
     toggleFalseColor: () => set(s => { s.falseColor = !s.falseColor }),
 
     // ── UI actions ──
@@ -249,6 +292,7 @@ export const useStore = create<Store>()(
     setSidePanelTab: (t) => set(s => { s.sidePanelTab = t }),
     toggleSidePanel: () => set(s => { s.sidePanelOpen = !s.sidePanelOpen }),
     toggleThumbnailStrip: () => set(s => { s.thumbnailStripVisible = !s.thumbnailStripVisible }),
+    toggleFrameCounter: () => set(s => { s.frameCounterVisible = !s.frameCounterVisible }),
     setFullscreen: (f) => set(s => { s.fullscreen = f }),
     toggleChromeHidden: () => set(s => { s.chromeHidden = !s.chromeHidden }),
     setColorPicker: (active, pos, val) => set(s => {
@@ -287,30 +331,33 @@ export const useStore = create<Store>()(
       // zoom / panX / panY / rotation / mirror intentionally NOT reset
     }),
 
-    resetSession: () => set(s => {
-      // Viewer
-      s.currentFilePath = null
-      s.frameIndex = 0
-      s.frameCount = 1
-      s.imageWidth = 0
-      s.imageHeight = 0
-      s.format = ''
-      s.colorSpace = ''
-      s.bitDepth = 8
-      s.hasAlpha = false
-      s.zoom = 0
-      s.panX = 0
-      s.panY = 0
-      s.isLoading = false
-      s.loadError = null
-      // Playback
-      s.isPlaying = false
-      // Library
-      s.directoryPath = null
-      s.fileList = []
-      s.sequenceInfo = null
-      s.selectedIndex = -1
-      s.metadata = null
-    }),
+    resetSession: () => {
+      frameCache.clear()
+      set(s => {
+        // Viewer
+        s.currentFilePath = null
+        s.frameIndex = 0
+        s.frameCount = 1
+        s.imageWidth = 0
+        s.imageHeight = 0
+        s.format = ''
+        s.colorSpace = ''
+        s.bitDepth = 8
+        s.hasAlpha = false
+        s.zoom = 0
+        s.panX = 0
+        s.panY = 0
+        s.isLoading = false
+        s.loadError = null
+        // Playback
+        s.isPlaying = false
+        // Library
+        s.directoryPath = null
+        s.fileList = []
+        s.sequenceInfo = null
+        s.selectedIndex = -1
+        s.metadata = null
+      })
+    },
   }))
 )

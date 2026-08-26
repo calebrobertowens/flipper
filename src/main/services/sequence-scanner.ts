@@ -17,16 +17,10 @@ export async function scanForSequence(
 
     if (imageFiles.length < 2) return null
 
-    // If hint given, only consider files with the same prefix
-    const candidates = hint
-      ? imageFiles.filter(f => {
-          const base = path.basename(f).replace(/\d+/, '')
-          const hintBase = path.basename(hint).replace(/\d+/, '')
-          return base === hintBase
-        })
-      : imageFiles
-
-    return detectSequence(candidates)
+    // Pass the opened file as a hint so detectSequence picks its group directly,
+    // rather than pre-filtering here (which mishandled names with digits before
+    // the frame number).
+    return detectSequence(imageFiles, hint)
   } catch {
     return null
   }

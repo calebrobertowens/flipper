@@ -4,6 +4,7 @@ import { IPC } from '../../shared/ipc-channels'
 import { decodeFrame, generateThumbnail } from '../services/decoder'
 import { getMetadata } from '../services/exif'
 import { scanForSequence } from '../services/sequence-scanner'
+import { parseCubeLUT } from '../services/lut-parser'
 
 export function registerImageHandlers(): void {
   ipcMain.handle(IPC.READ_EXR_RAW, async (_, filePath: string) => {
@@ -35,5 +36,13 @@ export function registerImageHandlers(): void {
 
   ipcMain.handle(IPC.SCAN_SEQUENCE, async (_, directory: string, hint?: string) => {
     return scanForSequence(directory, hint)
+  })
+
+  ipcMain.handle(IPC.LOAD_LUT, async (_, filePath: string) => {
+    try {
+      return await parseCubeLUT(filePath)
+    } catch (e) {
+      throw new Error(`Cannot load LUT "${filePath}": ${(e as Error).message}`)
+    }
   })
 }

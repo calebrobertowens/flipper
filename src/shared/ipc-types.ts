@@ -16,6 +16,12 @@ export interface DecodedFrameResponse {
   fps?: number            // native frame rate — video only
 }
 
+export interface LUTData {
+  size: number            // edge length N of the N×N×N cube
+  data: Float32Array      // N³ RGBA texels (alpha = 1), red varying fastest
+  title: string | null    // TITLE from the .cube file, if present
+}
+
 export interface ThumbnailRequest {
   filePath: string
   size?: number           // max dimension, default 160

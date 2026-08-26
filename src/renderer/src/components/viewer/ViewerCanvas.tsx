@@ -2,7 +2,9 @@ import React, { useRef, useEffect, useCallback } from 'react'
 import { useStore } from '../../store'
 import { WebGLRenderer } from '../../gl/WebGLRenderer'
 import { frameCache } from '../../cache/FrameCache'
+import { getLoadedLUT } from '../../gl/lutData'
 import { ColorPickerTooltip } from './ColorPickerTooltip'
+import { FrameCounterOverlay } from './FrameCounterOverlay'
 
 export function ViewerCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -14,7 +16,8 @@ export function ViewerCanvas() {
   const {
     currentFilePath, frameIndex, imageWidth, imageHeight, isLoading, loadError,
     zoom, panX, panY, rotation, mirrorH, mirrorV,
-    channelMode, exposure, gamma, falseColor,
+    channelMode, exposure, gamma, contrast, saturation, temperature, tint, falseColor,
+    lut3dEnabled, lut3dMix, lutVersion,
     colorPickerActive, colorPickerPos, colorPickerValue,
     setZoom, setPan, setColorPicker,
   } = useStore()
@@ -45,12 +48,12 @@ export function ViewerCanvas() {
       canvas.width = Math.round(width)
       canvas.height = Math.round(height)
       rendererRef.current?.draw({
-        channel: channelMode, exposure, gamma, falseColor, zoom, panX, panY, rotation, mirrorH, mirrorV
+        channel: channelMode, exposure, gamma, contrast, saturation, temperature, tint, lut3dEnabled, lut3dMix, falseColor, zoom, panX, panY, rotation, mirrorH, mirrorV
       })
     })
     ro.observe(wrap)
     return () => ro.disconnect()
-  }, [channelMode, exposure, gamma, falseColor, zoom, panX, panY, rotation, mirrorH, mirrorV])
+  }, [channelMode, exposure, gamma, contrast, saturation, temperature, tint, falseColor, zoom, panX, panY, rotation, mirrorH, mirrorV])
 
   // Upload new frame to GPU when file/frame changes (or clear when unloaded)
   useEffect(() => {
@@ -64,7 +67,7 @@ export function ViewerCanvas() {
     if (cached) {
       rendererRef.current.uploadImage(cached.buffer, cached.width, cached.height, cached.hasAlpha, cached.bitDepth)
       rendererRef.current.draw({
-        channel: channelMode, exposure, gamma, falseColor, zoom, panX, panY, rotation, mirrorH, mirrorV
+        channel: channelMode, exposure, gamma, contrast, saturation, temperature, tint, lut3dEnabled, lut3dMix, falseColor, zoom, panX, panY, rotation, mirrorH, mirrorV
       })
     }
   }, [currentFilePath, frameIndex])  // eslint-disable-line
@@ -73,9 +76,23 @@ export function ViewerCanvas() {
   useEffect(() => {
     if (!currentFilePath) return
     rendererRef.current?.draw({
-      channel: channelMode, exposure, gamma, falseColor, zoom, panX, panY, rotation, mirrorH, mirrorV
+      channel: channelMode, exposure, gamma, contrast, saturation, temperature, tint, lut3dEnabled, lut3dMix, falseColor, zoom, panX, panY, rotation, mirrorH, mirrorV
     })
-  }, [currentFilePath, channelMode, exposure, gamma, falseColor, zoom, panX, panY, rotation, mirrorH, mirrorV])
+  }, [currentFilePath, channelMode, exposure, gamma, contrast, saturation, temperature, tint, lut3dEnabled, lut3dMix, falseColor, zoom, panX, panY, rotation, mirrorH, mirrorV])
+
+  // (Re)upload the loaded 3D LUT to the GPU when it changes, then redraw
+  useEffect(() => {
+    const r = rendererRef.current
+    if (!r) return
+    const lut = getLoadedLUT()
+    if (lut) r.uploadLUT3D(lut.data, lut.size)
+    else r.clearLUT3D()
+    if (currentFilePath) {
+      r.draw({
+        channel: channelMode, exposure, gamma, contrast, saturation, temperature, tint, lut3dEnabled, lut3dMix, falseColor, zoom, panX, panY, rotation, mirrorH, mirrorV
+      })
+    }
+  }, [lutVersion])  // eslint-disable-line
 
   // Mouse wheel zoom
   const onWheel = useCallback((e: React.WheelEvent) => {
@@ -134,6 +151,8 @@ export function ViewerCanvas() {
       onWheel={onWheel}
     >
       <canvas ref={canvasRef} />
+
+      <FrameCounterOverlay />
 
       {showEmpty && (
         <div className="empty-state">

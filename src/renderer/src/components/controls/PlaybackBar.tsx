@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react'
 import { useStore } from '../../store'
 import { frameCache } from '../../cache/FrameCache'
+import type { DecodedFrameResponse } from '@shared/ipc-types'
 
 const FPS_PRESETS = [1, 12, 24, 25, 30, 60, 120]
 
@@ -20,7 +21,7 @@ export function PlaybackBar() {
     if (!sequenceInfo) return
     const filePath = sequenceInfo.files[idx]
     if (!filePath) return
-    let frame = frameCache.get(filePath, 0)
+    let frame: DecodedFrameResponse | undefined = frameCache.get(filePath, 0)
     if (!frame) {
       frame = await window.api.decodeFrame(filePath, 0)
       frameCache.set(filePath, 0, frame)

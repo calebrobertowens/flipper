@@ -9,7 +9,7 @@ function formatSize(w: number, h: number): string {
   return `${w} × ${h}`
 }
 
-function formatZoom(z: number, w: number, h: number): string {
+function formatZoom(z: number): string {
   if (z === 0) {
     return 'Fit'
   }
@@ -39,7 +39,7 @@ export function StatusHud() {
       {bitDepth && <><span className="hud-sep">·</span><span>{bitDepth}-bit</span></>}
       {colorSpace && <><span className="hud-sep">·</span><span>{colorSpace}</span></>}
       <span className="hud-sep">·</span>
-      <span>{formatZoom(zoom, imageWidth, imageHeight)}</span>
+      <span>{formatZoom(zoom)}</span>
       {frameInfo && <><span className="hud-sep">·</span><span>{frameInfo}</span></>}
     </div>
   )

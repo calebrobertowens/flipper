@@ -15,7 +15,7 @@ export function useImageLoader() {
   const {
     setCurrentFile, setFrameIndex, setLoading, setLoadError,
     setDirectory, setFileList, setSequence, setMetadata,
-    setSelectedIndex, setRecentFiles, setFPS, sequenceInfo, frameCount,
+    setSelectedIndex, setRecentFiles, setFPS,
   } = useStore()
 
   const loadFrame = useCallback(async (filePath: string, frameIndex: number, forceReload = false) => {

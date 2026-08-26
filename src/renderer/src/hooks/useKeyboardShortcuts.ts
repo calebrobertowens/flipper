@@ -103,6 +103,14 @@ export function useKeyboardShortcuts() {
         case 'C':
           if (!e.ctrlKey) store.setColorPicker(!store.colorPickerActive)
           break
+        case 'f':
+        case 'F':
+          if (!e.ctrlKey) { e.preventDefault(); store.toggleFrameCounter() }
+          break
+        case 't':
+        case 'T':
+          if (!e.ctrlKey) { e.preventDefault(); store.toggleThumbnailStrip() }
+          break
       }
     }
 

@@ -28,6 +28,14 @@ export function registerFileHandlers(win: BrowserWindow): void {
     return result.canceled ? null : result.filePaths[0]
   })
 
+  ipcMain.handle(IPC.OPEN_LUT_DIALOG, async () => {
+    const result = await dialog.showOpenDialog(win, {
+      properties: ['openFile'],
+      filters: [{ name: '3D LUT', extensions: ['cube'] }]
+    })
+    return result.canceled ? null : result.filePaths[0]
+  })
+
   ipcMain.handle(IPC.LIST_DIRECTORY, async (_, dirPath: string): Promise<FileEntry[]> => {
     const entries = await fs.promises.readdir(dirPath, { withFileTypes: true })
     const files: FileEntry[] = []
