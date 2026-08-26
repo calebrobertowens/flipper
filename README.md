@@ -45,8 +45,9 @@ npm run dist
 
 - ~~OpenEXR support (float32 HDR via three.js EXR parser + RGBA32F WebGL texture)~~ ✓
 - ~~ProRes .mov playback (FFmpeg frame extraction)~~ ✓
-- macOS / Linux builds
-- Code signing
+- ~~macOS build with code signing + notarization (electron-builder + GitHub Actions)~~ ✓
+- Linux builds
+- Windows code signing
 
 ## License
 
