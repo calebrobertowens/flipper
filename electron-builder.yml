@@ -8,7 +8,7 @@ files:
   - "!src/*"
 asarUnpack:
   - resources/**
-  - "**/@img/sharp-win32-x64/**"
+  - "**/@img/**"
   - "**/sharp/**"
   - "**/ffmpeg-static/**"
   - "**/*.node"
@@ -22,3 +22,26 @@ nsis:
   shortcutName: "${productName}"
   uninstallDisplayName: "${productName}"
   createDesktopShortcut: always
+mac:
+  category: public.app-category.graphics-design
+  # icon.icns is auto-resolved from directories.buildResources (resources/).
+  # If only icon.png (>=512px) is present electron-builder converts it.
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  # arm64 only by default: cross-arch x64 builds need the x64 sharp/ffmpeg
+  # native binaries present at pack time (npm only installs current-arch
+  # optionalDependencies). To also ship Intel, run install on/for x64 and
+  # add x64 (or use "universal") to the arch list below.
+  target:
+    - target: dmg
+      arch: [arm64]
+    - target: zip
+      arch: [arm64]
+dmg:
+  artifactName: "${name}-${version}-${arch}.${ext}"
+# Notarization runs in build/notarize.cjs after signing. It is a no-op unless
+# the app is signed AND the required APPLE_* env vars are present, so Windows/
+# unsigned dev builds are unaffected.
+afterSign: build/notarize.cjs

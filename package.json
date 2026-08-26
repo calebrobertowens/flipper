@@ -9,7 +9,8 @@
     "preview": "electron-vite preview",
     "postinstall": "electron-rebuild -f -w sharp",
     "pack": "npm run build && electron-builder --dir",
-    "dist": "npm run build && electron-builder"
+    "dist": "npm run build && electron-builder",
+    "dist:mac": "npm run build && electron-builder --mac"
   },
   "keywords": [],
   "author": "Caleb Owens",
@@ -29,6 +30,7 @@
     "zustand": "^5.0.0"
   },
   "devDependencies": {
+    "@electron/notarize": "^2.5.0",
     "@electron/rebuild": "^3.6.0",
     "@types/fluent-ffmpeg": "^2.1.28",
     "@types/node": "^20.0.0",

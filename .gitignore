@@ -7,7 +7,11 @@ dist/
 
 # Electron-builder cache
 dist/
-build/
+build/*
+# …but keep committed build config (signing entitlements + notarize hook).
+# Ignore build/ contents via build/* (not build/) so these can be re-included.
+!build/entitlements.mac.plist
+!build/notarize.cjs
 
 # Vite cache
 .vite/

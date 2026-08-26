@@ -1,0 +1,68 @@
+name: Build macOS
+
+# Produces a signed + notarized macOS build. Runs on a tag push (v*) and can
+# be triggered manually. Signing/notarization only happen when the repo secrets
+# are configured; without them the build still runs but stays unsigned (the
+# afterSign notarize hook no-ops), which is useful for smoke-testing the config.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write # needed to attach artifacts to the GitHub Release on tags
+
+jobs:
+  build-mac:
+    # macos-14 is Apple Silicon (arm64), matching the arm64 target in
+    # electron-builder.yml. sharp/ffmpeg arm64 binaries install natively here.
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+        # postinstall runs electron-rebuild -f -w sharp against Electron's Node.
+
+      - name: Build, sign & notarize
+        run: npm run dist:mac
+        env:
+          # Developer ID Application cert (.p12 as base64 or URL) + its password
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          # Notarization via Apple ID (app-specific password)…
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # …or, alternatively, App Store Connect API key (leave the trio above
+          # empty if you use these instead):
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: flipper-mac
+          path: |
+            dist/*.dmg
+            dist/*.zip
+          if-no-files-found: error
+
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.dmg
+            dist/*.zip
+          fail_on_unmatched_files: true
