@@ -44,7 +44,8 @@ npm run dist
 ## Roadmap
 
 - ~~OpenEXR support (float32 HDR via three.js EXR parser + RGBA32F WebGL texture)~~ ✓
-- macOS / Linux builds
+- macOS done
+- Linux builds
 - Code signing
 
 ## License
