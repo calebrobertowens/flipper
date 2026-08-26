@@ -72,6 +72,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          # Hyphenated tags (e.g. v0.3.1-mac.1, v1.0.0-rc1) are marked prerelease
+          prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
             dist/*.dmg
             dist/*.zip
