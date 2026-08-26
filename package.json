@@ -10,7 +10,7 @@
     "postinstall": "electron-rebuild -f -w sharp",
     "pack": "npm run build && electron-builder --dir",
     "dist": "npm run build && electron-builder",
-    "dist:mac": "npm run build && electron-builder --mac"
+    "dist:mac": "npm run build && electron-builder --mac --publish never"
   },
   "keywords": [],
   "author": "Caleb Owens",
