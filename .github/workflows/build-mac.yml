@@ -34,7 +34,17 @@ jobs:
         # postinstall runs electron-rebuild -f -w sharp against Electron's Node.
 
       - name: Build, sign & notarize
-        run: npm run dist:mac
+        # When no signing cert is configured, CSC_LINK arrives as an empty
+        # string and electron-builder mis-reads it as a cert file path
+        # ("<cwd> not a file"). Unset it and disable auto-discovery so the
+        # build produces an unsigned app; a real cert makes signing proceed.
+        run: |
+          if [ -z "$CSC_LINK" ]; then
+            echo "No signing certificate provided — building unsigned."
+            unset CSC_LINK CSC_KEY_PASSWORD
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+          fi
+          npm run dist:mac
         env:
           # Developer ID Application cert (.p12 as base64 or URL) + its password
           CSC_LINK: ${{ secrets.CSC_LINK }}
